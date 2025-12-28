@@ -51,8 +51,15 @@ CONVERSATION_ADMIN_REPLY_TEMPLATE = """
 """.strip()
 
 CONVERSATION_ADMIN_INITIATED_CONVERSATION = """
-{admin_name} initiated a conversation:
+{admin_name} started a conversation:
 
+``` quote
+{content}
+```
+""".strip()
+
+CONVERSATION_ADMIN_INITIATED_CONVERSATION = """
+{user_name} initiated a conversation:
 ``` quote
 {content}
 ```
@@ -221,7 +228,7 @@ def get_conversation_user_created_message(payload: WildValue) -> tuple[str, str]
     conversation_body = payload["data"]["item"]["conversation_message"]["body"].tame(check_string)
     content = strip_tags(conversation_body)
     body = CONVERSATION_ADMIN_INITIATED_CONVERSATION.format(
-        admin_name=user.get("name").tame(check_none_or(check_string)),
+        user_name=user.get("name").tame(check_none_or(check_string)),
         content=content,
     )
     topic_name = get_topic_for_contacts(user)
@@ -334,6 +341,7 @@ def api_intercom_webhook(
 ) -> HttpResponse:
     event_type = payload["topic"].tame(check_string)
     if event_type == "ping":
+        check_send_webhook_message(request, user_profile, "Ping","Intercom integration test successful.", event_type)
         return json_success(request)
 
     handler = EVENT_TO_FUNCTION_MAPPER.get(event_type)
